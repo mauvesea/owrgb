@@ -1,6 +1,10 @@
 FontGraphics:: INCBIN "gfx/font/font.1bpp"
 FontGraphicsEnd::
 
+; 95 four-pixel glyphs, ordered as in half_width.png (the last cell is empty).
+HalfWidthFontGraphics:: INCBIN "gfx/font/half_width.1bpp"
+HalfWidthFontGraphicsEnd::
+
 TitleTiles: INCBIN "gfx/title/title_tiles.2bpp"
 
 ABTiles: INCBIN "gfx/font/AB.2bpp"

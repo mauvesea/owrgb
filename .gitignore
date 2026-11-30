@@ -30,3 +30,6 @@
 *.sa*
 *.sg1
 *.sgb
+
+# Local GUI tools and packaged builds
+/local-tools/dialogue-editor/

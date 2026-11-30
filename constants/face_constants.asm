@@ -14,6 +14,7 @@
 	const FACE_GIOVANNI_2
 	const FACE_RIVAL_1
 	const FACE_CHIEF
+	const FACE_GIRL
 DEF NUM_FACES EQU const_value
 
 DEF FACE_TILE EQU $c0

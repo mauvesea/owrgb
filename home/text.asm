@@ -38,6 +38,69 @@ PlaceNextChar::
 	jp NextChar
 
 .NotLine
+	cp $df ; packed three-dot glyph
+	jr z, .PackedDots
+	cp $e1 ; <PK>
+	jr z, .PackedPK
+	cp $e2 ; <MN>
+	jr z, .PackedMN
+	; In the static font these are one-tile contractions. Dialogue has
+	; separate four-pixel apostrophe and letter glyphs instead.
+	cp $bb ; 'd
+	jr c, .NotContraction
+	cp $c0 ; after 'v
+	jr c, .Contraction
+	cp $e4 ; 'r
+	jr c, .NotContraction
+	cp $e6 ; after 'm
+	jr nc, .NotContraction
+.Contraction
+	call IsHalfWidthDialogueCell
+	jr nc, .NotContraction
+	ld a, $e0 ; apostrophe
+	call PrintDialogueCharacter
+	ld a, [de]
+	cp $e4
+	jr c, .firstGroup
+	sub $e4
+	add 5
+	jr .letterIndex
+.firstGroup
+	sub $bb
+.letterIndex
+	push hl
+	ld l, a
+	ld h, 0
+	ld bc, DialogueContractionLetters
+	add hl, bc
+	ld a, [hl]
+	pop hl
+	jp .printGlyph
+.PackedDots
+	call IsHalfWidthDialogueCell
+	jr nc, .NotContraction
+	ld a, '.'
+	call PrintDialogueCharacter
+	ld a, '.'
+	call PrintDialogueCharacter
+	ld a, '.'
+	jp .printGlyph
+.PackedPK
+	call IsHalfWidthDialogueCell
+	jr nc, .NotContraction
+	ld a, 'P'
+	call PrintDialogueCharacter
+	ld a, 'K'
+	jp .printGlyph
+.PackedMN
+	call IsHalfWidthDialogueCell
+	jr nc, .NotContraction
+	ld a, 'M'
+	call PrintDialogueCharacter
+	ld a, 'N'
+	jp .printGlyph
+.NotContraction
+	ld a, [de]
 
 ; Check against a dictionary
 	dict '<NULL>',    NullChar
@@ -61,13 +124,50 @@ PlaceNextChar::
 	dict '<TARGET>',  PlaceMoveTargetsName
 	dict '<USER>',    PlaceMoveUsersName
 
-	call PutTextGlyph
-	inc hl
-	call PrintLetterDelay
+.printGlyph
+	call PrintDialogueCharacter
 
 NextChar::
 	inc de
 	jp PlaceNextChar
+
+PrintDialogueCharacter:
+	call PutTextGlyph
+	homecall AdvanceDialogueCursor
+	jp PrintLetterDelay
+
+DialogueContractionLetters:
+	db "dlstvrm"
+
+; Carry if HL points to an active half-width dialogue text cell.
+IsHalfWidthDialogueCell:
+	ld a, [wDynamicDialogue]
+	and a
+	ret z
+	ld a, [wDialogueSavedScreens]
+	bit 2, a ; a popup over dialogue prints with the regular font
+	ret nz
+	ld a, h
+	cp HIGH(wTileMap + 14 * SCREEN_WIDTH + 1)
+	jr nz, .bottom
+	ld a, l
+	sub LOW(wTileMap + 14 * SCREEN_WIDTH + 1)
+	cp 18
+	jr c, .yes
+.bottom
+	ld a, h
+	cp HIGH(wTileMap + 16 * SCREEN_WIDTH + 1)
+	jr nz, .no
+	ld a, l
+	sub LOW(wTileMap + 16 * SCREEN_WIDTH + 1)
+	cp 18
+	jr c, .yes
+.no
+	and a ; clear carry
+	ret
+.yes
+	scf
+	ret
 
 NullChar::
 	ld b, h
@@ -509,7 +609,7 @@ TextCommand_DOTS::
 .loop
 	ld a, '.'
 	call PutTextGlyph
-	inc hl
+	homecall AdvanceDialogueCursor
 	push de
 	call Joypad
 	pop de

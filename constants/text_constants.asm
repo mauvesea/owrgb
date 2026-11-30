@@ -26,7 +26,7 @@ DEF LEADING_ZEROES EQU 1 << BIT_LEADING_ZEROES
 
 DEF TEXT_START_MENU EQU $00
 
-; Overworld glyph cache in the first 54 font tiles ($8800-$8b5f).
+; Three lines of 18 two-character tiles in the overworld dialogue window.
 DEF DIALOGUE_TILE_FIRST EQU $80
 DEF DIALOGUE_TILE_COUNT EQU 3 * 18
 DEF DIALOGUE_TILE_END EQU DIALOGUE_TILE_FIRST + DIALOGUE_TILE_COUNT

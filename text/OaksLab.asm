@@ -1,8 +1,7 @@
 _OaksLabRivalGrampsIsntAroundText::
 	face FACE_RIVAL_1
 	text "Yo <PLAYER>!"
-	para "Gramps isn't"
-	line "around!"
+	para "Gramps isn't around!"
 	done
 
 _OaksLabRivalGoAheadAndChooseText::

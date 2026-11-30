@@ -9,8 +9,9 @@ Wrap a word or phrase in `<b>` and `</b>`:
 ```
 
 Tags are resolved at assembly time, so they take no ROM bytes and do not
-count toward text width or fixed-length names. Both overworld dialogue and
-screens using the static font support the same notation.
+count toward text width or fixed-length names. Screens using the static font
+still support bold. In overworld dialogue the half-width renderer displays
+bold character IDs as their ordinary counterparts.
 
 The current font has bold **A–Z**, **é**, and **s**. Other characters retain
 their normal glyphs; lowercase letters are not automatically capitalized.
@@ -29,6 +30,9 @@ Greeting: db_text "Hello, <b>TRAINER</b>!@"
 Keep using ordinary `db` for numeric bytes and unformatted strings.
 The `<bold:...>` mappings in the character map are internal output tokens
 for the formatter; authored text should use `<b>...</b>`.
+
+See [Half-width dialogue](half-width-dialogue.md) for the dialogue font and
+the available punctuation.
 
 # Keeping a portrait between messages
 

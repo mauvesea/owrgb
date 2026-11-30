@@ -1,167 +1,403 @@
-; The first 54 font tiles are a cache while overworld dialogue is open.
-; Source character IDs always refer to FontGraphics in ROM, including bold IDs.
+; The dialogue font lives in ROM; each active tile holds two four-pixel glyphs.
+; A blank tile is allocated for the first character, then its right half is
+; filled by the second character. Non-dialogue text keeps the normal font.
 InitDynamicDialogue::
-	ld a, [wIsInBattle]
-	and a
-	ret nz
-	ldh a, [hTextID]
-	and a
-	ret z ; start menu keeps the static font
-	ld a, [wDynamicDialogue]
-	and a
-	ret nz
-	xor a
-	ld [wDialogueSavedScreens], a
-	ld hl, wDialogueGlyphs
-	ld bc, DIALOGUE_TILE_COUNT
-	call FillMemory
-	ld a, 1
-	ld [wDynamicDialogue], a
-	ret
+    ld a, [wIsInBattle]
+    and a
+    ret nz
+    ldh a, [hTextID]
+    and a
+    ret z ; start menu
+.init
+    ld a, [wDynamicDialogue]
+    and a
+    ret nz
+    xor a
+    ld [wDialogueSavedScreens], a
+    ld [wDialogueHalfCursor], a
+    ld hl, wDialogueGlyphs
+    ld bc, 2 * DIALOGUE_TILE_COUNT
+    call FillMemory
+    ; Wipe all 54 VRAM tiles before drawing the first dialogue letter.
+    ld hl, vFont
+    ld bc, DIALOGUE_TILE_COUNT * TILE_SIZE
+.clear
+    xor a
+    call WriteDialogueVRAM
+    dec bc
+    ld a, b
+    or c
+    jr nz, .clear
+    ld a, 1
+    ld [wDynamicDialogue], a
+    ret
 
-; C = source glyph, DE = destination. Called through PutTextGlyph in ROM0.
+; Scripted PrintText calls outside DisplayTextID also draw map dialogue.
+; Movie and battle screens have sprite updates disabled or no map text table.
+InitOverworldPrintText::
+    ld a, [wIsInBattle]
+    and a
+    ret nz
+    ld a, [wUpdateSpritesEnabled]
+    and a
+    ret z
+    ld a, [wCurMapTextPtr]
+    ld b, a
+    ld a, [wCurMapTextPtr + 1]
+    or b
+    ret z
+    jp InitDynamicDialogue.init
+
+; Return carry for a tilemap destination inside either dialogue text row.
+; DE is preserved. The border, portraits and all menus stay on the static font.
+IsDialogueTextCell::
+    ld a, [wDynamicDialogue]
+    and a
+    ret z
+    ld a, [wDialogueSavedScreens]
+    bit 2, a ; the two-option popup uses the full-width font
+    ret nz
+    ld a, d
+    cp HIGH(wTileMap + 14 * SCREEN_WIDTH + 1)
+    jr nz, .bottom
+    ld a, e
+    sub LOW(wTileMap + 14 * SCREEN_WIDTH + 1)
+    cp 18
+    jr c, .yes
+.bottom
+    ld a, d
+    cp HIGH(wTileMap + 16 * SCREEN_WIDTH + 1)
+    ret nz
+    ld a, e
+    sub LOW(wTileMap + 16 * SCREEN_WIDTH + 1)
+    cp 18
+    ret nc
+.yes
+    scf
+    ret
+
+; C = source character ID, DE = tilemap cell. Called via PutTextGlyph.
 PutDialogueGlyph::
-	ld a, [wDynamicDialogue]
-	and a
-	jr z, .static
-	ld a, c
-	cp DIALOGUE_TILE_FIRST
-	jr c, .static
-; Only tilemap writes use the cache; callers can also build strings in RAM.
-	ld a, d
-	cp HIGH(wTileMap)
-	jr c, .static
-	jr nz, .checkEnd
-	ld a, e
-	cp LOW(wTileMap)
-	jr c, .static
+    call IsDialogueTextCell
+    jr c, .dialogue
+    ; Some callers build strings in RAM; translate only tilemap writes.
+    ld a, d
+    cp HIGH(wTileMap)
+    jr c, .static
+    jr nz, .checkEnd
+    ld a, e
+    cp LOW(wTileMap)
+    jr c, .static
 .checkEnd
-	ld a, d
-	cp HIGH(wTileMap + SCREEN_AREA)
-	jr c, .dynamic
-	jr nz, .static
-	ld a, e
-	cp LOW(wTileMap + SCREEN_AREA)
-	jr c, .dynamic
+    ld a, d
+    cp HIGH(wTileMap + SCREEN_AREA)
+    jr c, .tilemap
+    jr nz, .static
+    ld a, e
+    cp LOW(wTileMap + SCREEN_AREA)
+    jr nc, .static
+.tilemap
+    ld a, c
+    cp DIALOGUE_TILE_FIRST
+    jr c, .static
+    cp DIALOGUE_TILE_END
+    jp c, PutDialogueFullGlyph
 .static
-	ld a, c
-	ld [de], a
-	ret
-.dynamic
-	ld hl, wDialogueGlyphs
-	ld b, DIALOGUE_TILE_FIRST
-.findGlyph
-	ld a, [hli]
-	cp c
-	jr z, .place
-	inc b
-	ld a, b
-	cp DIALOGUE_TILE_END
-	jr nz, .findGlyph
-; Release the old character at the destination before finding an unused slot.
-	ld a, ' '
-	ld [de], a
-	push de
-	ld hl, wDialogueGlyphs
-	ld b, DIALOGUE_TILE_FIRST
-.findSlot
-	ld a, [hl]
-	and a
-	jr z, .upload
-	push hl
-	push bc
-	ld a, b
-	call DialogueTileReferenced
-	pop bc
-	pop hl
-	jr nc, .evict
-	inc hl
-	inc b
-	ld a, b
-	cp DIALOGUE_TILE_END
-	jr nz, .findSlot
-; More than 54 distinct visible glyphs cannot fit. Leave a blank rather than
-; changing a glyph still used by the dialogue or a saved popup background.
-	pop de
-	ret
-.evict
-; Wait until old tilemap references have also left VRAM before reusing a tile.
-	push hl
-	push bc
-	call Delay3
-	pop bc
-	pop hl
-.upload
-	ld [hl], c
-	push bc
-	ld a, c
-	sub DIALOGUE_TILE_FIRST
-	ld l, a
-	ld h, 0
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	ld de, FontGraphics
-	add hl, de
-	ld de, wDialogueGlyphData
-	ld bc, TILE_1BPP_SIZE
-	ld a, BANK(FontGraphics)
-	call FarCopyData2
-	pop bc
-	push bc
-	ld a, b
-	sub DIALOGUE_TILE_FIRST
-	ld l, a
-	ld h, 0
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	ld de, vFont
-	add hl, de
-	ld de, wDialogueGlyphData
-	ld b, TILE_1BPP_SIZE
-.copyRow
-; Wait for HBlank/VBlank before each pair of writes. Disabling interrupts
-; closes the race between checking STAT and writing VRAM; no extra letter
-; delay is needed. With LCD off, STAT also permits the writes immediately.
-	di
-.waitVRAM
-	ldh a, [rSTAT]
-	and STAT_BUSY
-	jr nz, .waitVRAM
-	ld a, [de]
-	inc de
-	ld [hli], a
-	ld [hli], a
-	ei
-	dec b
-	jr nz, .copyRow
-	pop bc
-	pop de
+    ld a, c
+    ld [de], a
+    ret
+.dialogue
+    ld a, [wDialogueHalfCursor]
+    and a
+    jr nz, .right
+    ; Reuse a slot only after its previous tilemap references have gone away.
+    push de
+    ld b, DIALOGUE_TILE_FIRST
+.find
+    push bc
+    ld a, b
+    sub DIALOGUE_TILE_FIRST
+    ld l, a
+    ld h, 0
+    ld bc, wDialogueGlyphModes
+    add hl, bc
+    ld a, [hl]
+    pop bc
+    and a
+    jr nz, .occupied
+    push bc
+    ld a, b
+    call DialogueTileReferenced
+    pop bc
+    jr nc, .free
+.occupied
+    inc b
+    ld a, b
+    cp DIALOGUE_TILE_END
+    jr nz, .find
+    pop de
+    ld a, ' '
+    ld [de], a
+    ret
+.free
+    pop de
+    ld a, b
+    ld [de], a
+    push bc
+    push de
+    ld a, b
+    sub DIALOGUE_TILE_FIRST
+    ld l, a
+    ld h, 0
+    ld de, wDialogueGlyphs
+    add hl, de
+    ld [hl], c
+    ; Clear a reused tile as well as the initial blanking above.
+    ld a, b
+    call DialogueVRAMAddress
+    ld bc, TILE_SIZE
+.clearTile
+    xor a
+    call WriteDialogueVRAM
+    dec bc
+    ld a, b
+    or c
+    jr nz, .clearTile
+    pop de
+    pop bc
+    jr .draw
+.right
+    ld a, [de]
+    ld b, a
+    cp DIALOGUE_TILE_FIRST
+    jr c, .reset
+    cp DIALOGUE_TILE_END
+    jr c, .draw
+.reset
+    xor a
+    ld [wDialogueHalfCursor], a
+    jp PutDialogueGlyph
+.draw
+    ; Table entries are offsets in eight-byte tiles. $ff is an empty space.
+    ld a, c
+    ld l, a
+    ld h, 0
+    push bc
+    ld bc, HalfWidthGlyphMap
+    add hl, bc
+    ld a, [hl]
+    pop bc
+    cp $ff
+    jr z, .advance
+    push de
+    push bc
+    push af
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ld de, HalfWidthFontGraphics
+    add hl, de
+    ld de, wDialogueGlyphData
+    ld bc, TILE_1BPP_SIZE
+    ld a, BANK(HalfWidthFontGraphics)
+    call FarCopyData2
+    pop af
+    pop bc
+    pop de
+    ld a, b
+    call DialogueVRAMAddress
+    ld de, wDialogueGlyphData
+    ld b, TILE_1BPP_SIZE
+    ld a, [wDialogueHalfCursor]
+    and a
+    jr nz, .rightRows
+.leftRows
+    ld a, [de]
+    inc de
+    push af
+    call WriteDialogueVRAM
+    pop af
+    call WriteDialogueVRAM
+    dec b
+    jr nz, .leftRows
+    jr .advance
+.rightRows
+    ; Source glyphs occupy the upper nibble; move them into the lower.
+    ld a, [de]
+    inc de
+    swap a
+    push af
+    call OrDialogueVRAM
+    pop af
+    call OrDialogueVRAM
+    dec b
+    jr nz, .rightRows
+.advance
+    ld a, [wDialogueHalfCursor]
+    xor 1
+    ld [wDialogueHalfCursor], a
+    ret
 
+; Full-width text in menus or other screen regions shares the 54-tile pool.
+; Reuse identical static glyphs and reserve their tiles until dialogue closes.
+PutDialogueFullGlyph:
+    push de
+    ld hl, wDialogueGlyphs
+    ld b, DIALOGUE_TILE_FIRST
+.lookup
+    ld a, [hli]
+    cp c
+    jr nz, .next
+    push hl
+    ld a, b
+    sub DIALOGUE_TILE_FIRST
+    ld l, a
+    ld h, 0
+    ld de, wDialogueGlyphModes
+    add hl, de
+    ld a, [hl]
+    pop hl
+    and a
+    jr nz, .place
+.next
+    inc b
+    ld a, b
+    cp DIALOGUE_TILE_END
+    jr nz, .lookup
+    ld b, DIALOGUE_TILE_FIRST
+.find
+    push bc
+    ld a, b
+    sub DIALOGUE_TILE_FIRST
+    ld l, a
+    ld h, 0
+    ld de, wDialogueGlyphModes
+    add hl, de
+    ld a, [hl]
+    pop bc
+    and a
+    jr nz, .occupied
+    push bc
+    ld a, b
+    call DialogueTileReferenced
+    pop bc
+    jr nc, .free
+.occupied
+    inc b
+    ld a, b
+    cp DIALOGUE_TILE_END
+    jr nz, .find
+    pop de
+    ld a, '?'
+    ld [de], a
+    ret
+.free
+    ld a, b
+    sub DIALOGUE_TILE_FIRST
+    ld l, a
+    ld h, 0
+    push bc
+    ld de, wDialogueGlyphs
+    add hl, de
+    ld [hl], c
+    ld de, wDialogueGlyphModes - wDialogueGlyphs
+    add hl, de
+    ld [hl], 1
+    pop bc
+    push bc
+    ld a, c
+    sub DIALOGUE_TILE_FIRST
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ld de, FontGraphics
+    add hl, de
+    ld de, wDialogueGlyphData
+    ld bc, TILE_1BPP_SIZE
+    ld a, BANK(FontGraphics)
+    call FarCopyData2
+    pop bc
+    push bc
+    ld a, b
+    call DialogueVRAMAddress
+    ld de, wDialogueGlyphData
+    ld b, TILE_1BPP_SIZE
+.row
+    ld a, [de]
+    inc de
+    push af
+    call WriteDialogueVRAM
+    pop af
+    call WriteDialogueVRAM
+    dec b
+    jr nz, .row
+    pop bc
 .place
-	ld a, b
-	ld [de], a
-	ret
+    pop de
+    ld a, b
+    ld [de], a
+    ret
+
+; A = tile ID. HL = corresponding VRAM address, $80 maps to vFont.
+DialogueVRAMAddress:
+    sub DIALOGUE_TILE_FIRST
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ld bc, vFont
+    add hl, bc
+    ret
+
+; Write one byte only when VRAM is accessible. Preserve BC and DE.
+WriteDialogueVRAM:
+    push af
+    di
+.wait
+    ldh a, [rSTAT]
+    and STAT_BUSY
+    jr nz, .wait
+    pop af
+    ld [hli], a
+    ei
+    ret
+
+OrDialogueVRAM:
+    push af
+    di
+.wait
+    ldh a, [rSTAT]
+    and STAT_BUSY
+    jr nz, .wait
+    pop af
+    or [hl]
+    ld [hli], a
+    ei
+    ret
 
 ; A = tile ID. Carry means it is still visible or held by a saved screen.
 DialogueTileReferenced:
 	ld d, a
-	ld hl, wTileMap
+	ld hl, wTileMap + 13 * SCREEN_WIDTH
 	call .scan
 	ret c
 	ld a, [wDialogueSavedScreens]
 	bit 0, a
 	jr z, .buffer2
-	ld hl, wTileMapBackup
+	ld hl, wTileMapBackup + 13 * SCREEN_WIDTH
 	call .scan
 	ret c
 .buffer2
 	ld a, [wDialogueSavedScreens]
 	bit 1, a
 	jr z, .popup
-	ld hl, wTileMapBackup2
+	ld hl, wTileMapBackup2 + 13 * SCREEN_WIDTH
 	call .scan
 	ret c
 .popup
@@ -175,7 +411,7 @@ DialogueTileReferenced:
 	and a
 	ret
 .scan
-	ld bc, SCREEN_AREA
+	ld bc, 4 * SCREEN_WIDTH
 .loop
 	ld a, [hli]
 	cp d
@@ -189,63 +425,58 @@ DialogueTileReferenced:
 	scf
 	ret
 
-; Decode cached IDs before restoring the static font or leaving the overworld.
-; Saved popup backgrounds are decoded too, so they survive later font reloads.
 EndDynamicDialogue::
-	ld a, [wDynamicDialogue]
-	and a
-	ret z
-	ld hl, wTileMap
-	call DecodeDialogueScreen
-	ld a, [wDialogueSavedScreens]
-	bit 0, a
-	jr z, .buffer2
-	ld hl, wTileMapBackup
-	call DecodeDialogueScreen
+    ld a, [wDynamicDialogue]
+    and a
+    ret z
+    ld hl, wTileMap
+    call DecodeDialogueScreen
+    ld a, [wDialogueSavedScreens]
+    bit 0, a
+    jr z, .buffer2
+    ld hl, wTileMapBackup
+    call DecodeDialogueScreen
 .buffer2
-	ld a, [wDialogueSavedScreens]
-	bit 1, a
-	jr z, .popup
-	ld hl, wTileMapBackup2
-	call DecodeDialogueScreen
+    ld a, [wDialogueSavedScreens]
+    bit 1, a
+    jr z, .popup
+    ld hl, wTileMapBackup2
+    call DecodeDialogueScreen
 .popup
-	ld a, [wDialogueSavedScreens]
-	bit 2, a
-	jr z, ResetDynamicDialogue
-	ld hl, wBuffer
-	ld bc, 5 * 6
-	call DecodeDialogueTiles
-; When closing a textbox, discard the cache without changing visible tile IDs.
+    ld a, [wDialogueSavedScreens]
+    bit 2, a
+    jr z, ResetDynamicDialogue
+    ld hl, wBuffer
+    ld bc, 5 * 6
+    call DecodeDialogueTiles
 ResetDynamicDialogue::
-	xor a
-	ld [wDynamicDialogue], a
-	ld [wDialogueSavedScreens], a
-	ret
+    xor a
+    ld [wDynamicDialogue], a
+    ld [wDialogueHalfCursor], a
+    ld [wDialogueSavedScreens], a
+    ret
 
 DecodeDialogueScreen:
-	ld bc, SCREEN_AREA
+    ld bc, 13 * SCREEN_WIDTH
+    add hl, bc
+    ld bc, 4 * SCREEN_WIDTH
 DecodeDialogueTiles:
 .loop
-	ld a, [hl]
-	sub DIALOGUE_TILE_FIRST
-	jr c, .next
-	cp DIALOGUE_TILE_COUNT
-	jr nc, .next
-	push hl
-	ld l, a
-	ld h, 0
-	ld de, wDialogueGlyphs
-	add hl, de
-	ld a, [hl]
-	pop hl
-	ld [hl], a
+    ld a, [hl]
+    sub DIALOGUE_TILE_FIRST
+    jr c, .next
+    cp DIALOGUE_TILE_COUNT
+    jr nc, .next
+    ; One static tile cannot reproduce two characters; clear this dialogue
+    ; cell before reloading the normal font for a menu or another scene.
+    ld [hl], ' '
 .next
-	inc hl
-	dec bc
-	ld a, b
-	or c
-	jr nz, .loop
-	ret
+    inc hl
+    dec bc
+    ld a, b
+    or c
+    jr nz, .loop
+    ret
 
 SaveDialogueScreen1::
 	ld a, [wDynamicDialogue]
@@ -280,4 +511,60 @@ SaveDialoguePopup::
 LoadDialoguePopup::
 	ld hl, wDialogueSavedScreens
 	res 2, [hl]
+	ret
+; Index into the 8x8 cells of half_width.png. Tile zero is blank; the
+; 95 listed characters begin at tile one, in the order given by
+; !"#♂♀&'()×+,-./0123456789:;<=>?ÉABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_
+; éabcdefghijklmnopqrstuvwxyz{¦}|‾. $ff means a blank half cell.
+HalfWidthGlyphMap:
+    db $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f ; $00
+    db $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f ; $10
+    db $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f ; $20
+    db $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f ; $30
+    db $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f ; $40
+    db $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f, $1f ; $50
+    db $1f, $1f, $03, $02, $06, $0b, $1c, $1d, $1e, $20, $3c, $3e, $3f, $5b, $1f, $5c ; $60
+    db $07, $07, $02, $02, $1f, $0e, $5d, $5e, $5f, $1f, $1f, $1f, $1f, $1f, $1f, $ff ; $70
+    db $21, $22, $23, $24, $25, $26, $27, $28, $29, $2a, $2b, $2c, $2d, $2e, $2f, $30 ; $80
+    db $31, $32, $33, $34, $35, $36, $37, $38, $39, $3a, $08, $09, $1a, $1b, $3b, $3d ; $90
+    db $41, $42, $43, $44, $45, $46, $47, $48, $49, $4a, $4b, $4c, $4d, $4e, $4f, $50 ; $a0
+    db $51, $52, $53, $54, $55, $56, $57, $58, $59, $5a, $40, $07, $07, $07, $07, $07 ; $b0
+    db $21, $22, $23, $24, $25, $26, $27, $28, $29, $2a, $2b, $2c, $2d, $2e, $2f, $30 ; $c0
+    db $31, $32, $33, $34, $35, $36, $37, $38, $39, $3a, $1f, $1f, $1f, $40, $53, $1f ; $d0
+    db $07, $1f, $1f, $0d, $07, $07, $1f, $01, $0e, $1f, $1f, $1f, $1f, $1f, $1f, $04 ; $e0
+    db $1f, $0a, $1f, $0f, $0c, $05, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19 ; $f0
+
+; Move one tile only after the right-hand character of a dialogue cell.
+; All other callers and screen positions retain their original tile width.
+AdvanceDialogueCursor::
+	push af
+	ld a, [wDynamicDialogue]
+	and a
+	jr z, .advance
+	ld a, [wDialogueSavedScreens]
+	bit 2, a
+	jr nz, .advance
+	ld a, h
+	cp HIGH(wTileMap + 14 * SCREEN_WIDTH + 1)
+	jr nz, .bottom
+	ld a, l
+	sub LOW(wTileMap + 14 * SCREEN_WIDTH + 1)
+	cp 18
+	jr c, .checkHalf
+.bottom
+	ld a, h
+	cp HIGH(wTileMap + 16 * SCREEN_WIDTH + 1)
+	jr nz, .advance
+	ld a, l
+	sub LOW(wTileMap + 16 * SCREEN_WIDTH + 1)
+	cp 18
+	jr nc, .advance
+.checkHalf
+	ld a, [wDialogueHalfCursor]
+	and a
+	jr nz, .done
+.advance
+	inc hl
+.done
+	pop af
 	ret

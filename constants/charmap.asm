@@ -26,6 +26,24 @@
 	charmap "<JUNIOR>",  $5e ; "ROCKET"
 	charmap "<DEXEND>",  $5f
 
+; Half-width dialogue-only punctuation (the static font has no glyphs for these).
+	charmap "<HASH>", $62
+	charmap "\"", $63
+	charmap "&", $64
+	charmap "+", $65
+	charmap "<", $66
+	charmap "=", $67
+	charmap ">", $68
+	charmap "É", $69
+	charmap "\\", $6a
+	charmap "^", $6b
+	charmap "_", $6c
+	charmap "\{", $6d
+	charmap "¦", $6f
+	charmap "}", $76
+	charmap "|", $77
+	charmap "‾", $78
+
 ; Actual characters (from gfx/font/font_extra.png)
 
 	charmap "<COLON>",   $9c

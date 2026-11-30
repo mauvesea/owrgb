@@ -76,6 +76,7 @@ PrepareDialogueTextBox::
 	ld a, MESSAGE_BOX
 	ld [wTextBoxID], a
 	call DisplayTextBoxID
+	call InitOverworldPrintText
 	jp DrawDialogueFace
 
 DrawDialogueFace::

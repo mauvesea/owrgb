@@ -180,8 +180,9 @@ NEXTU
 ; Surrounding map tiles are rebuilt after dialogue closes.
 	ds SCREEN_AREA
 wDialogueGlyphs:: ds DIALOGUE_TILE_COUNT
+wDialogueGlyphModes:: ds DIALOGUE_TILE_COUNT ; 0 = half width, 1 = full width
 wDialogueGlyphData:: ds TILE_1BPP_SIZE
-	assert SCREEN_AREA + DIALOGUE_TILE_COUNT + TILE_1BPP_SIZE <= SURROUNDING_WIDTH * SURROUNDING_HEIGHT
+	assert SCREEN_AREA + 2 * DIALOGUE_TILE_COUNT + TILE_1BPP_SIZE <= SURROUNDING_WIDTH * SURROUNDING_HEIGHT
 
 NEXTU
 ; list of indexes to patch with SERIAL_NO_DATA_BYTE after transfer
@@ -258,6 +259,7 @@ wPlayerMonNumber:: db
 wMenuCursorLocation:: dw
 
 wDynamicDialogue:: db
+wDialogueHalfCursor:: db ; 0 = left half, 1 = right half
 ; Bits 0/1 protect saved screens 1/2; bit 2 protects the two-option popup.
 wDialogueSavedScreens:: db
 

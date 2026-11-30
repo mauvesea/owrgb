@@ -1,41 +1,35 @@
 _AgathaBeforeBattleText::
-	text "I am <b>AGATHA</b> of"
-	line "the <b>ELITE FOUR</b>!"
+	text "I am AGATHA of the"
+	line "ELITE FOUR!"
 
-	para "<b>OAK's</b> taken a lot"
-	line "of interest in"
-	cont "you, child!"
+	para "OAK's taken a lot of"
+	line "interest in you, child!"
 
-	para "That old duff was"
-	line "once tough and"
-	cont "handsome! That"
-	cont "was decades ago!"
+	para "That old duff was once"
+	line "tough and handsome!"
+	cont "That was decades ago..."
 
-	para "Now he just wants"
-	line "to fiddle with"
-	cont "his #<b>DEX</b>! He's"
-	cont "wrong! #<b>MON</b>"
-	cont "are for fighting!"
+	para "Now he just wants to"
+	line "fiddle with his #DEX!"
+	cont "He's wrong! #MON are"
+	cont "for fighting!"
 
-	para "<PLAYER>! I'll show"
-	line "you how a real"
-	cont "trainer fights!"
+	para "<PLAYER>! I'll show you"
+	line "how a real trainer fights!"
 	done
 
 _AgathaEndBattleText::
 	text "Oh ho!"
-	line "You're something"
-	cont "special, child!"
+	line "You're something special,"
+	cont "child!"
 	prompt
 
 _AgathaAfterBattleText::
-	text "You win! I see"
-	line "what the old duff"
-	cont "sees in you now!"
+	text "You win! I see what the"
+	line "old duff sees in you now!"
 
-	para "I have nothing"
-	line "else to say! Run"
-	cont "along now, child!"
+	para "I have nothing else to"
+	line "say! Run along now, child!"
 	done
 
 _AgathasRoomAgathaDontRunAwayText::

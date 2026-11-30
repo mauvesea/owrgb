@@ -27,6 +27,8 @@ DialogueFaceGraphics:
 	dab Rival1FaceGraphics
 	assert (@ - DialogueFaceGraphics) / 3 == FACE_CHIEF - 1
 	dab ChiefFaceGraphics
+	assert (@ - DialogueFaceGraphics) / 3 == FACE_GIRL - 1
+	dab GirlFaceGraphics
 	assert (@ - DialogueFaceGraphics) / 3 == NUM_FACES - 1
 
 ; Each portrait is 32 x 32 pixels, stored as sixteen row-major 2bpp tiles.
@@ -81,4 +83,8 @@ Rival1FaceGraphics::
 ChiefFaceGraphics::
 	INCBIN "gfx/faces/chief.2bpp"
 	assert @ - ChiefFaceGraphics == FACE_TILES * TILE_SIZE
+
+GirlFaceGraphics::
+	INCBIN "gfx/faces/girl.2bpp"
+	assert @ - GirlFaceGraphics == FACE_TILES * TILE_SIZE
 

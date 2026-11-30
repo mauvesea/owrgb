@@ -1,6 +1,5 @@
 _DexCompletionText::
-	text "#<b>DEX</b> comp-"
-	line "letion is:"
+	text "#DEX completion is:"
 
 	para "@"
 	text_decimal hDexRatingNumMonsSeen, 1, 3
@@ -9,15 +8,14 @@ _DexCompletionText::
 	text_decimal hDexRatingNumMonsOwned, 1, 3
 	text " #<b>MON</b> owned"
 
-	para "<b>PROF.OAK's</b>"
-	line "Rating:"
+	para "PROF.OAK's Rating:"
 	prompt
 
 _DexRatingText_Own0To9::
-	text "You still have"
-	line "lots to do."
-	cont "Look for #<b>MON</b>"
-	cont "in grassy areas!"
+	face FACE_OAK_1
+	text "You still have lots to do."
+	line "Look for #MON in grassy"
+	cont "areas!"
 	done
 
 _DexRatingText_Own10To19::

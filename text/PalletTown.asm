@@ -6,28 +6,23 @@ _PalletTownOakHeyWaitDontGoOutText::
 _PalletTownOakItsUnsafeText::
 	face FACE_OAK_1
 	text "It's unsafe!"
-	line "Wild #<b>MON</b>"
-	cont "live in tall"
+	line "Wild #<b>MON</b> live in tall"
 	cont "grass!"
 
-	para "You need your"
-	line "own #<b>MON</b>"
-	cont "for your"
-	cont "protection."
+	para "You need your own #<b>MON</b>"
+	line "for your protection."
 
 	para "I know!"
 
-	para "Here, come"
-	line "with me!"
+	para "Here, come with me!"
 	done
 
 _PalletTownGirlText::
-	text "I'm raising"
-	line "#<b>MON</b> too!"
+	face FACE_GIRL
+	text "I'm raising #<b>MON</b> too!"
 
-	para "When they get"
-	line "strong, they can"
-	cont "protect me!"
+	para "When they get strong,"
+	line "they can protect me!"
 	done
 
 _PalletTownFisherText::
@@ -47,14 +42,13 @@ _PalletTownOaksLabSignText::
 
 _PalletTownSignText::
 	text "<b>PALLET TOWN</b>"
-	line "Shades of your"
-	cont "journey await!"
+	line "Shades of your journey await!"
 	done
 
 _PalletTownPlayersHouseSignText::
-	text "<PLAYER><b>s</b> house "
+	text "<PLAYER>'s house "
 	done
 
 _PalletTownRivalsHouseSignText::
-	text "<RIVAL><b>s</b> house "
+	text "<RIVAL>'s house "
 	done
