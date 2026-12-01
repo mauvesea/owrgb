@@ -26,13 +26,12 @@ _PalletTownGirlText::
 	done
 
 _PalletTownFisherText::
-	text "Technology is"
-	line "incredible!"
+	face FACE_FISHER
+	text "Technology is incredible!"
 
-	para "You can now store"
-	line "and recall items"
-	cont "and #<b>MON</b> as"
-	cont "data via <b>PC</b>!"
+	para "You can now store and"
+	line "recall items and #MON"
+	cont "as data via PC!"
 	done
 
 _PalletTownOaksLabSignText::

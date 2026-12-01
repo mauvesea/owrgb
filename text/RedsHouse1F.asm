@@ -1,12 +1,12 @@
 _RedsHouse1FMomWakeUpText::
-	text "<b>MOM</b>: Right."
-	line "All boys leave"
-	cont "home some day."
-	cont "It said so on <b>TV</b>."
+	face FACE_MOM
+	text "Right."
+	line "All boys leave home some"
+	cont "day."
+	para "It said so on <b>TV</b>."
 
-	para "<b>PROF. OAK</b>, next"
-	line "door, is looking"
-	cont "for you."
+	para "<b>PROF. OAK</b>, next door, is"
+	line "looking for you."
 	done
 
 _RedsHouse1FMomYouShouldRestText::

@@ -29,6 +29,10 @@ DialogueFaceGraphics:
 	dab ChiefFaceGraphics
 	assert (@ - DialogueFaceGraphics) / 3 == FACE_GIRL - 1
 	dab GirlFaceGraphics
+	assert (@ - DialogueFaceGraphics) / 3 == FACE_FISHER - 1
+	dab FisherFaceGraphics
+	assert (@ - DialogueFaceGraphics) / 3 == FACE_MOM - 1
+	dab MomFaceGraphics
 	assert (@ - DialogueFaceGraphics) / 3 == NUM_FACES - 1
 
 ; Each portrait is 32 x 32 pixels, stored as sixteen row-major 2bpp tiles.
@@ -88,3 +92,10 @@ GirlFaceGraphics::
 	INCBIN "gfx/faces/girl.2bpp"
 	assert @ - GirlFaceGraphics == FACE_TILES * TILE_SIZE
 
+FisherFaceGraphics::
+	INCBIN "gfx/faces/fisher.2bpp"
+	assert @ - FisherFaceGraphics == FACE_TILES * TILE_SIZE
+
+MomFaceGraphics::
+	INCBIN "gfx/faces/mom.2bpp"
+	assert @ - MomFaceGraphics == FACE_TILES * TILE_SIZE
