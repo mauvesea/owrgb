@@ -18,7 +18,7 @@ InitDynamicDialogue::
     ld hl, wDialogueGlyphs
     ld bc, 2 * DIALOGUE_TILE_COUNT
     call FillMemory
-    ; Wipe all 54 VRAM tiles before drawing the first dialogue letter.
+    ; Wipe all 36 VRAM tiles before drawing the first dialogue letter.
     ld hl, vFont
     ld bc, DIALOGUE_TILE_COUNT * TILE_SIZE
 .clear
@@ -165,19 +165,20 @@ PutDialogueGlyph::
     jr nz, .clearTile
     pop de
     pop bc
-    jr .draw
+    jr DrawHalfWidthGlyph
 .right
     ld a, [de]
     ld b, a
     cp DIALOGUE_TILE_FIRST
     jr c, .reset
     cp DIALOGUE_TILE_END
-    jr c, .draw
+    jr c, DrawHalfWidthGlyph
 .reset
     xor a
     ld [wDialogueHalfCursor], a
     jp PutDialogueGlyph
-.draw
+; C = source glyph, B = destination tile. Also used by the Start Menu.
+DrawHalfWidthGlyph::
     ; Table entries are offsets in eight-byte tiles. $ff is an empty space.
     ld a, c
     ld l, a
@@ -240,7 +241,7 @@ PutDialogueGlyph::
     ld [wDialogueHalfCursor], a
     ret
 
-; Full-width text in menus or other screen regions shares the 54-tile pool.
+; Full-width text in menus or other screen regions shares the 36-tile pool.
 ; Reuse identical static glyphs and reserve their tiles until dialogue closes.
 PutDialogueFullGlyph:
     push de
@@ -353,6 +354,139 @@ DialogueVRAMAddress:
     add hl, hl
     ld bc, vFont
     add hl, bc
+    ret
+
+; Menu glyphs are assembled off-screen. The left character initializes an
+; eight-byte 1bpp tile; the right character completes and publishes it.
+; Odd-length strings explicitly call CommitMenuGlyph for their last tile.
+DrawStartMenuGlyph::
+    push bc
+    ld l, c
+    ld h, 0
+    ld bc, HalfWidthGlyphMap
+    add hl, bc
+    ld a, [hl]
+    cp $ff
+    jr z, .space
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ld de, HalfWidthFontGraphics
+    add hl, de
+    ld de, wDialogueGlyphData
+    ld bc, TILE_1BPP_SIZE
+    ld a, BANK(HalfWidthFontGraphics)
+    call FarCopyData2
+    jr .compose
+.space
+    xor a
+    ld hl, wDialogueGlyphData
+    ld bc, TILE_1BPP_SIZE
+    call FillMemory
+.compose
+    pop bc
+    ld hl, wMenuGlyphData
+    ld de, wDialogueGlyphData
+    ld a, [wDialogueHalfCursor]
+    and a
+    jr nz, .right
+    ld a, TILE_1BPP_SIZE
+.leftRow
+    push af
+    ld a, [de]
+    inc de
+    and $f0
+    ld [hli], a
+    pop af
+    dec a
+    jr nz, .leftRow
+    jr .advance
+.right
+    ld a, TILE_1BPP_SIZE
+.rightRow
+    push af
+    ld a, [de]
+    inc de
+    swap a
+    and $0f
+    or [hl]
+    ld [hli], a
+    pop af
+    dec a
+    jr nz, .rightRow
+    call CommitMenuGlyph
+.advance
+    ld a, [wDialogueHalfCursor]
+    xor 1
+    ld [wDialogueHalfCursor], a
+    ret
+
+; Publish one complete tile in VBlank. In particular, never erase the old
+; letters while the PPU is drawing them. Leave enough VBlank time to copy
+; both bitplanes before returning; LCD-off callers can copy immediately.
+CommitMenuGlyph::
+    ld a, [wBagStaging]
+    and a
+    jp nz, StageBagMenuGlyphEntry
+    push bc
+    ld a, b
+    call DialogueVRAMAddress
+    ld de, wMenuGlyphData
+    ; Repeated menu redraws often contain the same text. Leave matching
+    ; tiles alone, rather than waiting for VBlank to upload them again.
+    push hl
+    ld b, TILE_1BPP_SIZE
+.checkRow
+    ld a, [de]
+    ld c, a
+    di
+.readable
+    ldh a, [rSTAT]
+    and STAT_BUSY
+    jr nz, .readable
+    ld a, [hli]
+    cp c
+    jr nz, .changed
+    ld a, [hli]
+    cp c
+    jr nz, .changed
+    ei
+    inc de
+    dec b
+    jr nz, .checkRow
+    pop hl
+    pop bc
+    ret
+.changed
+    ei
+    pop hl
+    ld de, wMenuGlyphData
+.wait
+    di
+    ldh a, [rLCDC]
+    bit B_LCDC_ENABLE, a
+    jr z, .copy
+    ldh a, [rLY]
+    cp 144
+    jr c, .retry
+    cp 152
+    jr c, .copy
+.retry
+    ei
+    jr .wait
+.copy
+    ld b, TILE_1BPP_SIZE
+.row
+    ld a, [de]
+    inc de
+    ld [hli], a
+    ld [hli], a
+    dec b
+    jr nz, .row
+    ei
+    pop bc
     ret
 
 ; Write one byte only when VRAM is accessible. Preserve BC and DE.

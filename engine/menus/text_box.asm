@@ -1,6 +1,13 @@
 ; function to draw various text boxes
 DisplayTextBoxID_::
 	ld a, [wTextBoxID]
+	cp USE_TOSS_MENU_TEMPLATE
+	jr nz, .regular
+	ld a, [wHalfWidthBag]
+	and a
+	jp nz, DrawHalfWidthBagActionsEntry
+	ld a, [wTextBoxID]
+.regular
 	cp TWO_OPTION_MENU
 	jp z, DisplayTwoOptionMenu
 	ld c, a

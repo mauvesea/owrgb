@@ -1,3 +1,45 @@
+; C = source glyph, B = fixed VRAM tile, wDialogueHalfCursor = half.
+PutStartMenuGlyph::
+	push af
+	push bc
+	push de
+	push hl
+	homecall DrawStartMenuGlyph
+	pop hl
+	pop de
+	pop bc
+	pop af
+	ret
+
+FlushMenuGlyph::
+	push af
+	push bc
+	push de
+	push hl
+	homecall CommitMenuGlyph
+	pop hl
+	pop de
+	pop bc
+	pop af
+	ret
+
+DrawHalfWidthBagActionsEntry::
+	farjp DrawHalfWidthBagActions
+
+StageBagMenuGlyphEntry::
+	homecall StageBagMenuGlyph
+	ret
+
+; Called only after a separate item screen has faded out.
+RestoreItemScreenFont::
+	ld a, [wBagItemFontPending]
+	and a
+	ret z
+	call LoadFontTilePatterns
+	xor a
+	ld [wBagItemFontPending], a
+	ret
+
 DisplayStartMenu::
 	ld a, BANK(StartMenu_Pokedex)
 	ldh [hLoadedROMBank], a
@@ -8,6 +50,8 @@ DisplayStartMenu::
 	call PlaySound
 
 RedisplayStartMenu::
+	xor a
+	ld [wHalfWidthBag], a
 	farcall DrawStartMenu
 	farcall PrintSafariZoneSteps ; print Safari Zone info, if in Safari Zone
 	call UpdateSprites
@@ -56,12 +100,19 @@ RedisplayStartMenu::
 	ld a, b
 	and PAD_B | PAD_START ; was the Start button or B button pressed?
 	jp nz, CloseStartMenu
-	call SaveScreenTilesToBuffer2 ; copy background from wTileMap to wTileMapBackup2
 	CheckEvent EVENT_GOT_POKEDEX
 	ld a, [wCurrentMenuItem]
 	jr nz, .displayMenuItem
 	inc a ; adjust position to account for missing pokedex menu item
 .displayMenuItem
+	cp 6 ; EXIT returns to the map, which reloads its sprite graphics.
+	jp z, CloseStartMenu
+	cp 2 ; the side-by-side bag keeps the half-width Start Menu font
+	jp z, StartMenu_Item
+	push af
+	farcall RestoreStartMenuFont
+	call SaveScreenTilesToBuffer2 ; copy background from wTileMap to wTileMapBackup2
+	pop af
 	cp 0
 	jp z, StartMenu_Pokedex
 	cp 1
@@ -75,7 +126,7 @@ RedisplayStartMenu::
 	cp 5
 	jp z, StartMenu_Option
 
-; EXIT falls through to here
+; Close through EXIT, B, or Start without restoring the regular font.
 CloseStartMenu::
 	call Joypad
 	ldh a, [hJoyPressed]

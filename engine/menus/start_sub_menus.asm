@@ -228,10 +228,13 @@ StartMenu_Item::
 	ld a, [wLinkState]
 	dec a ; is the player in the Colosseum or Trade Centre?
 	jr nz, .notInCableClubRoom
+	farcall RestoreStartMenuFont
+	call SaveScreenTilesToBuffer2
 	ld hl, CannotUseItemsHereText
 	call PrintText
 	jr .exitMenu
 .notInCableClubRoom
+	farcall BeginHalfWidthBag
 	ld bc, wNumBagItems
 	ld hl, wListPointer
 	ld a, c
@@ -289,6 +292,7 @@ StartMenu_Item::
 	jr z, .useOrTossItem
 	jp ItemMenuLoop
 .useOrTossItem
+	farcall EndHalfWidthBag
 	ld a, [wCurItem]
 	ld [wNamedObjectIndex], a
 	call GetItemName

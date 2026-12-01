@@ -53,6 +53,9 @@ DisplayListMenuID::
 	ld a, PAD_A | PAD_B | PAD_SELECT
 	ld [wMenuWatchedKeys], a
 	ld c, 10
+	ld a, [wHalfWidthBag]
+	and a
+	jp nz, DisplayListMenuIDLoop ; bag publication already synchronizes the display
 	call DelayFrames
 
 DisplayListMenuIDLoop::
@@ -61,7 +64,11 @@ DisplayListMenuIDLoop::
 	call PrintListMenuEntries
 	ld a, 1
 	ldh [hAutoBGTransferEnabled], a ; enable transfer
+	ld a, [wHalfWidthBag]
+	and a
+	jr nz, .ready
 	call Delay3
+.ready
 	ld a, [wBattleType]
 	and a ; is it the Old Man battle?
 	jr z, .notOldManBattle
@@ -336,6 +343,14 @@ ExitListMenu::
 	ret
 
 PrintListMenuEntries::
+	ld a, [wHalfWidthBag]
+	and a
+	jr z, .regular
+	ld a, [wListMenuID]
+	cp ITEMLISTMENU
+	jr nz, .regular
+	farjp DrawHalfWidthBagEntries
+.regular
 	hlcoord 5, 3
 	ld b, 9
 	ld c, 14

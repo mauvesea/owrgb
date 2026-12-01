@@ -15,7 +15,9 @@ HandleMenuInput_::
 	xor a
 	ld [wAnimCounter], a ; counter for pokemon shaking animation
 	call PlaceMenuCursor
-	call Delay3
+	ld a, [wHalfWidthBag]
+	and a
+	call z, Delay3
 .loop2
 	push hl
 	ld a, [wPartyMenuAnimMonEnabled]

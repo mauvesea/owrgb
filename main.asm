@@ -374,3 +374,6 @@ INCLUDE "engine/menus/print_num.asm"
 INCLUDE "engine/menus/print_bcd.asm"
 INCLUDE "engine/menus/load_font.asm"
 INCLUDE "gfx/faces.asm"
+
+SECTION "Half Width Bag", ROMX
+INCLUDE "engine/menus/half_width_bag.asm"

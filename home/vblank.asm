@@ -19,6 +19,14 @@ VBlank::
 	ldh a, [hWY]
 	ldh [rWY], a
 .ok
+	ld a, [wBagTransferKind]
+	and a
+	jr z, .normalTransfers
+	farcall ExecuteBagTransfer
+	; A bag transfer owns the VRAM budget this frame. Keep the previous OAM
+	; and animated background tiles; audio, timekeeping and input still run.
+	jr .transfersDone
+.normalTransfers
 
 	call AutoBgMapTransfer
 	call VBlankCopyBgMap
@@ -35,6 +43,7 @@ VBlank::
 	ld [rROMB], a
 	call PrepareOAMData
 .skipOAM
+.transfersDone
 
 	; VBlank-sensitive operations end.
 

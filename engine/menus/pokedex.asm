@@ -1,5 +1,6 @@
 ShowPokedexMenu:
 	call GBPalWhiteOut
+	call RestoreItemScreenFont
 	call ClearScreen
 	call UpdateSprites
 	ld a, [wListScrollOffset]

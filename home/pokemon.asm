@@ -174,6 +174,7 @@ DisplayPartyMenu::
 	xor a
 	ldh [hTileAnimations], a
 	call GBPalWhiteOutWithDelay3
+	call RestoreItemScreenFont
 	call ClearSprites
 	call PartyMenuInit
 	call DrawPartyMenu

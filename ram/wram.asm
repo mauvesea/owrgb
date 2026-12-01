@@ -181,8 +181,14 @@ NEXTU
 	ds SCREEN_AREA
 wDialogueGlyphs:: ds DIALOGUE_TILE_COUNT
 wDialogueGlyphModes:: ds DIALOGUE_TILE_COUNT ; 0 = half width, 1 = full width
+	ds BAG_ROW_TILES * TILE_1BPP_SIZE - 2 * DIALOGUE_TILE_COUNT
 wDialogueGlyphData:: ds TILE_1BPP_SIZE
-	assert SCREEN_AREA + 2 * DIALOGUE_TILE_COUNT + TILE_1BPP_SIZE <= SURROUNDING_WIDTH * SURROUNDING_HEIGHT
+wMenuGlyphData:: ds TILE_1BPP_SIZE ; compose both halves before replacing VRAM
+	assert SCREEN_AREA + BAG_ROW_TILES * TILE_1BPP_SIZE + 2 * TILE_1BPP_SIZE <= SURROUNDING_WIDTH * SURROUNDING_HEIGHT
+
+NEXTU
+	ds SCREEN_AREA
+wBagRowData:: ds BAG_ROW_TILES * TILE_1BPP_SIZE
 
 NEXTU
 ; list of indexes to patch with SERIAL_NO_DATA_BYTE after transfer
@@ -260,6 +266,25 @@ wMenuCursorLocation:: dw
 
 wDynamicDialogue:: db
 wDialogueHalfCursor:: db ; 0 = left half, 1 = right half
+wStartMenuHalfWidth:: db ; only enabled while drawing the Start Menu labels
+wStartMenuNextTile:: db ; first unused tile after the previous label
+wHalfWidthBag:: db ; only the overworld Start Menu bag uses this renderer
+wHalfWidthBagRow:: db
+wBagCachedItems:: ds BAG_CACHE_SLOTS
+wBagCachedQuantities:: ds BAG_CACHE_SLOTS
+wBagCachedNameTiles:: ds BAG_CACHE_SLOTS
+wBagCachedHasQuantity:: db
+wBagValidSlots:: db
+wBagVisibleSlots:: db
+wBagNextSlots:: db
+wBagRenderSlot:: db
+wBagRowItem:: db
+wBagRowQuantity:: db
+wBagStaging:: db
+wBagMapOnly:: db
+wBagCacheOverflow:: db
+wBagItemFontPending:: db ; restore only after a full-screen item menu fades out
+wBagTransferKind:: db ; 1 = off-screen glyph row, 2 = atomic list tilemap
 ; Bits 0/1 protect saved screens 1/2; bit 2 protects the two-option popup.
 wDialogueSavedScreens:: db
 

@@ -282,6 +282,7 @@ TownMapUpArrowEnd:
 
 LoadTownMap:
 	call GBPalWhiteOutWithDelay3
+	call RestoreItemScreenFont
 	call ClearScreen
 	call UpdateSprites
 	hlcoord 0, 0

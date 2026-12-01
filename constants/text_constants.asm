@@ -26,7 +26,36 @@ DEF LEADING_ZEROES EQU 1 << BIT_LEADING_ZEROES
 
 DEF TEXT_START_MENU EQU $00
 
-; Three lines of 18 two-character tiles in the overworld dialogue window.
+; Two lines of 18 two-character tiles. Scrolling finishes before printing.
 DEF DIALOGUE_TILE_FIRST EQU $80
-DEF DIALOGUE_TILE_COUNT EQU 3 * 18
+DEF DIALOGUE_TILE_COUNT EQU 2 * 18
 DEF DIALOGUE_TILE_END EQU DIALOGUE_TILE_FIRST + DIALOGUE_TILE_COUNT
+
+; Start Menu labels are packed using ceil(character count / 2) tiles each.
+; Maximum: POKéDEX 4 + POKéMON 4 + ITEM 2 + name 4 + RESET 3 + OPTION 3
+; + EXIT 2. The name always owns four tiles. SAVE and no Pokédex use fewer.
+DEF START_MENU_TILE_FIRST EQU DIALOGUE_TILE_END
+DEF START_MENU_TILE_COUNT EQU 4 + 4 + 2 + 4 + 3 + 3 + 2
+DEF START_MENU_TILE_END EQU START_MENU_TILE_FIRST + START_MENU_TILE_COUNT
+ASSERT START_MENU_TILE_END <= $c0 ; portraits begin at $c0
+
+; Bag and dialogue are mutually exclusive. The first three rows use 30 of
+; the dialogue tiles; the fourth row follows the reserved Start Menu area.
+DEF BAG_ROW_TILES EQU 10
+DEF BAG_NAME_TILES EQU 6
+DEF BAG_QUANTITY_TILES EQU 4
+DEF BAG_FIRST_TILE EQU DIALOGUE_TILE_FIRST
+DEF BAG_LAST_ROW_TILE EQU START_MENU_TILE_END
+DEF BAG_USE_TILE EQU BAG_LAST_ROW_TILE + BAG_ROW_TILES
+DEF BAG_TOSS_TILE EQU BAG_USE_TILE + 2
+DEF BAG_TILE_END EQU BAG_TOSS_TILE + 2
+; A fifth row is prepared off-screen while four cached rows are visible.
+DEF BAG_SPARE_NAME_TILE EQU BAG_FIRST_TILE + 3 * BAG_ROW_TILES
+DEF BAG_SPARE_QUANTITY_TILE EQU BAG_TILE_END
+DEF BAG_SECOND_SPARE_TILE EQU BAG_SPARE_QUANTITY_TILE + BAG_QUANTITY_TILES
+DEF BAG_CACHE_SLOTS EQU 6
+ASSERT BAG_SPARE_NAME_TILE + BAG_NAME_TILES == START_MENU_TILE_FIRST
+ASSERT BAG_SPARE_QUANTITY_TILE + BAG_QUANTITY_TILES <= $d0
+ASSERT BAG_SECOND_SPARE_TILE + BAG_ROW_TILES <= $db ; keep cursor glyphs intact
+ASSERT BAG_FIRST_TILE + 3 * BAG_ROW_TILES <= START_MENU_TILE_FIRST
+ASSERT BAG_TILE_END <= $e0 ; leave punctuation, cursor arrows and digits intact
